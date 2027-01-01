@@ -1,104 +1,26 @@
 {
   "id": "com.vclbeanh.pulloverx.jinsb",
-  "name": "PullOverX (Script Beta)",
-  "version": "0.1.0",
-  "author": "c1d3r, mlgm, Jond_ie; unofficial adaptation",
+  "name": "PullOver X · Tiếng Việt",
+  "version": "0.2.0",
+  "author": "c1d3r, Jond_ie, mlgm · bản chuyển thể độc lập",
   "section": "System",
-  "description": "Unofficial GPL script adaptation of selected PullOverX behaviors. Portrait floating apps, QuickSwitch, handle geometry and guard. Not the full native mlgm build.",
+  "description": "QuickSwitch với danh sách gần đây, trình chọn ứng dụng yêu thích và thanh kéo tùy chỉnh. Bản script thử nghiệm cho iPhone màn hình dọc.",
   "only": "bar",
   "prefs": [
     {
       "key": "style",
-      "title": "QuickSwitch shows",
+      "title": "Danh sách QuickSwitch",
       "kind": "choice",
-      "default": "Recent apps",
+      "default": "Gần đây",
       "options": [
-        "Recent apps",
-        "Favorites"
+        "Gần đây",
+        "Yêu thích",
+        "Chọn yêu thích"
       ]
     },
     {
-      "key": "recentApps",
-      "title": "Number of recent apps",
-      "kind": "slider",
-      "default": 12,
-      "min": 1,
-      "max": 99,
-      "step": 1
-    },
-    {
-      "key": "favorites",
-      "title": "Favorites",
-      "kind": "text",
-      "default": "Messages, Safari"
-    },
-    {
-      "kind": "note",
-      "title": "Hold the handle, slide to an app and let go to pull it over. Drag it to the middle of the screen to open it full screen. Favorites are app names or bundle identifiers with commas between them."
-    },
-    {
-      "key": "quickSwitchScale",
-      "title": "Zoom under your finger",
-      "kind": "slider",
-      "default": 1.75,
-      "min": 1,
-      "max": 2.5,
-      "step": 0.25
-    },
-    {
-      "key": "hideLabels",
-      "title": "Hide labels",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "leftHanded",
-      "title": "Left-handed",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "darkHandle",
-      "title": "Dark handle",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "closeOnHome",
-      "title": "Close when going home or to the App Switcher",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "haptics",
-      "title": "Haptic feedback",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "aboveKeyboard",
-      "title": "Move the handle above the keyboard",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "autoNub",
-      "title": "Shrink the handle when idle",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "autoNubTime",
-      "title": "Shrink after (s)",
-      "kind": "slider",
-      "default": 5,
-      "min": 0,
-      "max": 120,
-      "step": 1
-    },
-    {
       "key": "quickSwitchAppSlots",
-      "title": "QuickSwitch application slots (limited by space)",
+      "title": "Số ô mỗi trang",
       "kind": "slider",
       "default": 8,
       "min": 1,
@@ -106,8 +28,35 @@
       "step": 1
     },
     {
+      "key": "recentApps",
+      "title": "Số ứng dụng gần đây",
+      "kind": "slider",
+      "default": 12,
+      "min": 1,
+      "max": 99,
+      "step": 1
+    },
+    {
+      "key": "searchApps",
+      "title": "Lọc khi chọn app",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "favorites",
+      "title": "Thêm bằng tên hoặc ID",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "hideOnScreenshot",
+      "title": "Ẩn thanh khi chụp màn hình",
+      "kind": "switch",
+      "default": false
+    },
+    {
       "key": "handleSize",
-      "title": "Handle size (pt)",
+      "title": "Kích thước thanh (pt)",
       "kind": "slider",
       "default": 34,
       "min": 34,
@@ -116,7 +65,7 @@
     },
     {
       "key": "nubHiddenPercentage",
-      "title": "Hidden portion (%)",
+      "title": "Phần bị ẩn (%)",
       "kind": "slider",
       "default": 67,
       "min": 0,
@@ -125,19 +74,73 @@
     },
     {
       "key": "handleActivationGuard",
-      "title": "Reveal shrunken handle before opening",
+      "title": "Chạm lần đầu để hiện thanh",
       "kind": "switch",
       "default": false
     },
     {
-      "key": "hideOnScreenshot",
-      "title": "Hide handle for screenshots (experimental)",
+      "key": "autoNub",
+      "title": "Tự thu gọn khi không dùng",
       "kind": "switch",
       "default": false
+    },
+    {
+      "key": "autoNubTime",
+      "title": "Thu gọn sau (giây)",
+      "kind": "slider",
+      "default": 5,
+      "min": 0,
+      "max": 120,
+      "step": 1
+    },
+    {
+      "key": "leftHanded",
+      "title": "Đặt thanh bên trái",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "darkHandle",
+      "title": "Thanh kéo tối màu",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "aboveKeyboard",
+      "title": "Di chuyển thanh lên trên bàn phím",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "quickSwitchScale",
+      "title": "Độ phóng đại biểu tượng",
+      "kind": "slider",
+      "default": 1.25,
+      "min": 1,
+      "max": 2.5,
+      "step": 0.25
+    },
+    {
+      "key": "hideLabels",
+      "title": "Ẩn gợi ý khi chuyển nhanh",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "closeOnHome",
+      "title": "Đóng khi về màn hình chính hoặc mở đa nhiệm",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "haptics",
+      "title": "Rung khi chọn",
+      "kind": "switch",
+      "default": true
     },
     {
       "kind": "note",
-      "title": "Portrait only: the native mlgm rotation, URL routing, split session and app picker are not implemented. Do not enable alongside another PullOver tweak. Tested using a mock, not a real device."
+      "title": "Chọn “Chọn yêu thích”, giữ thanh cạnh, trượt tới app rồi thả để thêm hoặc bỏ sao. Giữ rồi thả tại chỗ để sang trang. Chọn “Yêu thích” khi đã xong. Tên hoặc ID thêm thủ công cách nhau bằng dấu phẩy. Chỉ dùng màn hình dọc."
     }
   ]
 }

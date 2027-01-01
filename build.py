@@ -14,5 +14,5 @@ def write(path,data):
 entry={k:p[k] for k in ('id','name','version','author','section','description','only')}
 file=f"packages/{p['id']}-{p['version']}.json"
 checksum=write(ROOT/file,{**p,'script':script})
-write(ROOT/'repo.json',{'name':'PullOverX • JinSB Beta','description':'Unofficial GPL-3.0 script port for JinSB; portrait only.','packages':[{**entry,'file':file,'sha256':checksum}]})
+write(ROOT/'repo.json',{'name':'PullOver X • Tiếng Việt','description':'QuickSwitch và ứng dụng yêu thích cho JinSB • Bản thử nghiệm màn hình dọc.','packages':[{**entry,'file':file,'sha256':checksum}]})
 print(file,checksum)

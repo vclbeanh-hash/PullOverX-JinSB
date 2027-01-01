@@ -8,13 +8,14 @@
 // closed (only the handle on screen) and open. Every message to SpringBoard takes about a millisecond, so a drag
 // sends as few as it can.
 
-const VERSION = "0.1.0";
+// 0.2.0: Vietnamese settings, paged QuickSwitch and local favorite picker.
+const VERSION = "0.2.0";
 const MARGIN = 50;                          // what stays visible of the screen beside an open app
 const HANDLE = [34, 34];                    // square handle, 34–50pt (mlgm POHandle)
 const MENU_WIDTH = 80;
-const ROW = 34;                             // independent of handle size
+const ROW = 41;                             // independent of handle size
 const BOX = 100;                            // where a QuickSwitch app is dropped to open it full screen
-const HINT = "Drag QuickSwitch Items\nHere To Open";
+const HINT = "Kéo vào giữa để mở\ntoàn màn hình";
 
 const shared = (name, accessor) => { const c = cls(name); return c ? c.call(accessor || "sharedInstance") : null; };
 const has = (obj, sel) => !!obj && !!obj.call("respondsToSelector:", sel);
@@ -199,13 +200,13 @@ function waitForScene(app, id, attempt) {
   if (id !== openId) return;                // closed, or let go, while it was looking
   if (scene && focusTarget(scene) && host(app, scene)) return;
   if (attempt === 0) cls("UIApplication").sharedApplication().call("launchApplicationWithIdentifier:suspended:", app, true);
-  if (attempt >= 20) { log(app, scene ? "has a scene but no process" : "has no scene"); say("This app did not start. Open it once, then pull it over."); return; }
+  if (attempt >= 20) { log(app, scene ? "has a scene but no process" : "has no scene"); say("Không mở được ứng dụng. Hãy mở app một lần rồi thử lại."); return; }
   after(0.3, () => inTurn(() => waitForScene(app, id, attempt + 1)));
 }
 function beginHosting() {
   if (hosted && !steps.length) return;
   ui.message.setHidden_(true); ui.symbol.setHidden_(true);
-  if (frontApp === pinned) return say("This app is already open on screen, so it can't be pulled over right now.");
+  if (frontApp === pinned) return say("Ứng dụng này đang mở trên màn hình.");
   ui.spinner.startAnimating();
   const app = pinned, id = ++openId;
   inTurn(() => waitForScene(app, id, 0));
@@ -263,6 +264,7 @@ function closeNow() {                       // no animation: a setting changed, 
   open = false; drag = null; idleId++;
   stopHosting();
   ui.spinner.stopAnimating();
+  ui.hint.call("setAlpha:", 0);
   ui.backdrop.call("setAlpha:", 0);
 }
 const iconOf = app => cls("UIImage").call("_applicationIconImageForBundleIdentifier:format:scale:", app, 2, device.scale);
@@ -278,26 +280,63 @@ function each(list, fn) {
   else if (list) for (let i = 0, n = list.count(); i < n; i++) fn(list.call("objectAtIndex:", i));
 }
 // Favorites are names as on the Home Screen, or bundle identifiers.
-let favorites = null;
+let favorites = null, catalog = null, page = 0;
+const editing = () => pref("style") === "Chọn yêu thích";
+const favMode = () => ["Yêu thích", "Favorites"].includes(pref("style"));
+const fold = s => String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+function appList() {
+  if (catalog) return catalog;
+  const all = shared("SBApplicationController");
+  if (!all) return [];
+  const get = key => all.call("valueForKeyPath:", "allInstalledApplications." + key);
+  const ids = get("bundleIdentifier"), names = get("displayName");
+  if (!Array.isArray(ids) || !Array.isArray(names) || ids.length !== names.length) return [];
+  const seen = new Set(), list = [];
+  ids.forEach((id,i) => {
+    if (typeof id !== "string" || !id || seen.has(id) || typeof names[i] !== "string" || !names[i].trim()) return;
+    seen.add(id);
+    list.push({ id, name:names[i], search:fold(names[i]+" "+id) });
+  });
+  return catalog = list.sort((a,b) => a.search.localeCompare(b.search));
+}
 function readFavorites() {
-  const wanted = String(pref("favorites") || "").split(",").map(s => s.trim()).filter(Boolean), found = new Set(), missing = [];
-  let names = null, ids = null;
-  for (const text of wanted) {
-    if (/^[\w-]+(\.[\w-]+)+$/.test(text)) { found.add(text); continue; }
-    if (!names) {
-      const all = shared("SBApplicationController"), get = key => all.call("valueForKeyPath:", "allInstalledApplications." + key);
-      ids = get("bundleIdentifier"); names = get("displayName");
-      if (!Array.isArray(ids) || !Array.isArray(names) || ids.length !== names.length) { ids = []; names = []; }
-      names = names.map(n => typeof n === "string" ? n.toLowerCase() : "");
-    }
-    const at = names.indexOf(text.toLowerCase());
-    if (at < 0) missing.push(text); else found.add(ids[at]);
+  const manual = String(pref("favorites") || "").trim();
+  let saved;
+  try { saved = JSON.parse(state.call("stringForKey:", "favoriteSelectionV2") || "null"); } catch (_) {}
+  const chosen = new Set(), excluded = new Set();
+  if (saved && Array.isArray(saved.chosen)) {
+    saved.chosen.forEach(id => { if (typeof id === "string" && id) chosen.add(id); });
+    if (manual === saved.manual && Array.isArray(saved.excluded)) saved.excluded.forEach(id => excluded.add(id));
   }
-  if (missing.length) log("PullOverX: no app called", missing.join(", "));
-  return [...found];
+  const extra = new Set();
+  for (const token of manual.split(/[,;\n]/).map(x => x.trim()).filter(Boolean)) {
+    if (/^[\w-]+(\.[\w-]+)+$/.test(token)) extra.add(token);
+    else {
+      const match = appList().find(x => fold(x.name) === fold(token));
+      if (match) extra.add(match.id);
+      else log("PullOver X: Không tìm thấy", token);
+    }
+  }
+  const ids = [...new Set([...chosen, ...extra])].filter(id => !excluded.has(id));
+  return { manual, chosen, excluded, extra, ids };
+}
+function selection() { return favorites || (favorites = readFavorites()); }
+function toggleFavorite(id) {
+  const f = selection(), chosen = new Set(f.chosen), excluded = new Set(f.excluded);
+  if (f.ids.includes(id)) {
+    chosen.delete(id);
+    if (f.extra.has(id)) excluded.add(id);
+  } else { excluded.delete(id); chosen.add(id); }
+  state.call("setObject:forKey:", JSON.stringify({manual:f.manual, chosen:[...chosen], excluded:[...excluded]}), "favoriteSelectionV2");
+  favorites = null;
+  tick();
 }
 function quickSwitchApps() {
-  if (pref("style") === "Favorites") return favorites = favorites || readFavorites();
+  if (editing()) {
+    const query = fold(pref("searchApps"));
+    return appList().filter(x => x.search.includes(query)).map(x => x.id);
+  }
+  if (favMode()) return selection().ids;
   const apps = new Set(), count = Math.floor(numberPref("recentApps", 12, 1, 99));
   each(shared("SBMainSwitcherControllerCoordinator").recentAppLayouts(), layout => {
     if (apps.size >= count) return;
@@ -313,8 +352,22 @@ function appName(app) {
 function showMenu() {
   if (menu || open) return;
   const reach = H * travel() / W, slots = Math.floor(numberPref("quickSwitchAppSlots", 8, 1, 24));
-  const apps = quickSwitchApps().slice(0, Math.min(slots, Math.floor(reach / ROW)));
-  if (!apps.length) return;
+  const all = quickSwitchApps(), capacity = Math.max(1, Math.min(slots, Math.floor(reach / ROW)));
+  const pages = Math.max(1, Math.ceil(all.length / capacity));
+  if (page >= pages) page = 0;
+  const apps = all.slice(page * capacity, (page + 1) * capacity);
+  if (!apps.length) {
+    const id = ++idleId;
+    ui.emptyMessage = true;
+    ui.hint.setText_(editing() ? "Không tìm thấy app. Kiểm tra bộ lọc." : favMode() ? "Chưa có app. Vào Chọn yêu thích." : "Chưa có app gần đây.");
+    ui.hint.call("setAlpha:", 1); ui.backdrop.call("setAlpha:", 1);
+    after(1.5, () => { if (id === idleId && !menu && !open) { ui.emptyMessage = false; ui.hint.call("setAlpha:", 0); ui.backdrop.call("setAlpha:", 0); startIdle(); } });
+    return;
+  }
+  ui.emptyMessage = false;
+  const picker = editing(), marked = picker ? new Set(selection().ids) : null;
+  const title = picker ? "★ " + marked.size + " yêu thích" : HINT;
+  const prompt = pages > 1 ? (picker ? title : "QuickSwitch") + "  " + (page+1) + "/" + pages + "\nThả tại chỗ để sang trang" : title;
   idleId++;
   setNubbed(false);
   const height = apps.length * ROW, up = shownY + height > H;          // no room below: grow upwards
@@ -326,20 +379,25 @@ function showMenu() {
   const rows = apps.map((app, i) => {
     const row = make("UIView").call("initWithFrame:", [0, i * ROW, MENU_WIDTH, ROW]);
     row.setBackgroundColor_(color("secondarySystemBackgroundColor"));
-    row.layer().call("setCornerRadius:", ROW / 2);
-    const icon = make("UIImageView").call("initWithFrame:", [left() ? MENU_WIDTH - 26 : 8, 8, 18, 18]);
+    row.layer().call("setCornerRadius:", 12);
+    const icon = make("UIImageView").call("initWithFrame:", [left() ? MENU_WIDTH - 41 : 9, 4.5, 32, 32]);
     icon.setImage_(iconOf(app));
     icon.setContentMode_(1);                                  // aspect fit
     row.addSubview_(icon);
+    if (picker && marked.has(app)) {
+      const star = make("UILabel").call("initWithFrame:", [left() ? 28 : 31, 0, 19, 20]);
+      star.setText_("★"); star.setTextColor_(color("systemYellowColor"));
+      row.addSubview_(star);
+    }
     view.addSubview_(row);
     return row;
   });
   view.call("setAlpha:", 0);
   ui.slider.call("insertSubview:aboveSubview:", view, ui.handle);
-  menu = { view, rows, apps, x: left() ? -30 : W - MARGIN, y, row: -1, icon: null, over: false };
-  const label = pref("hideLabels") ? 0 : 1;
-  ui.hint.setText_(HINT);
-  animate(0.3, 0, () => { view.call("setAlpha:", 1); ui.backdrop.call("setAlpha:", 1); ui.box.call("setAlpha:", 1); ui.hint.call("setAlpha:", label); });
+  menu = { view, rows, apps, picker, marked, pages, prompt, moved:false, x: left() ? -30 : W - MARGIN, y, row: -1, icon: null, over: false };
+  const label = !picker && pref("hideLabels") ? 0 : 1;
+  ui.hint.setText_(prompt);
+  animate(0.3, 0, () => { view.call("setAlpha:", 1); ui.backdrop.call("setAlpha:", 1); ui.box.call("setAlpha:", picker ? 0 : 1); ui.hint.call("setAlpha:", label); });
   tick();
 }
 function tick() { if (pref("haptics")) ui.haptic.impactOccurred(); }
@@ -352,18 +410,29 @@ function zoom(i, big) {
 // The finger that holds the handle also picks: over the list it chooses an app, beside it it carries that app along.
 function slideMenu(recognizer) {
   const p = recognizer.call("locationInView:", ui.backdrop), m = menu;
+  m.moved = true;
   const beside = left() ? p[0] > m.x + MENU_WIDTH : p[0] < m.x;
   if (!beside) {
     const i = Math.floor((p[1] - m.y) / ROW), row = m.rows[i] ? i : -1;
     if (m.icon) dropIcon();
     else if (row === m.row) return;
     zoom(m.row, false); m.row = row; zoom(row, true);
-    if (row >= 0) tick();
+    if (row >= 0) {
+      const id = m.apps[row];
+      const name = m.picker ? catalog.find(x => x.id === id).name : appName(id);
+      ui.hint.setText_(m.picker ? name + "\n" + (m.marked.has(id) ? "★ Thả để bỏ chọn" : "☆ Thả để thêm") : name);
+      tick();
+    } else { ui.hint.setText_(m.prompt); }
+    return;
+  }
+  if (m.picker) {
+    if (m.row >= 0) { zoom(m.row,false); m.row = -1; ui.hint.setText_(m.prompt); }
     return;
   }
   if (m.row < 0) return;
   if (!m.icon) {
     zoom(m.row, false);
+    ui.hint.setText_(HINT);
     m.icon = make("UIImageView").call("initWithFrame:", [p[0] - 40, p[1] - 40, 80, 80]);
     m.icon.setImage_(iconOf(m.apps[m.row]));
     m.icon.setContentMode_(1);
@@ -377,7 +446,7 @@ function slideMenu(recognizer) {
 }
 function overBox(over) {
   menu.over = over;
-  ui.hint.setText_(over ? "Open " + appName(menu.apps[menu.row]) : HINT);
+  ui.hint.setText_(over ? "Mở " + appName(menu.apps[menu.row]) : HINT);
   const s = over ? 1.3 : 1;
   animate(0.3, 0, () => ui.box.call("setTransform:", [s, 0, 0, s, 0, 0]));
 }
@@ -388,17 +457,21 @@ function dropIcon() {
   after(0.22, () => icon.removeFromSuperview());
 }
 function endMenu() {
-  if (!menu) return;
+  if (!menu) { if (ui && ui.emptyMessage) { ui.emptyMessage = false; ui.hint.call("setAlpha:", 0); ui.backdrop.call("setAlpha:", 0); } return; }
   if (menu.icon) dropIcon();
   const view = menu.view; menu = null;
   animate(0.3, 0, () => { [view, ui.box, ui.hint].forEach(v => v.call("setAlpha:", 0)); if (!open) ui.backdrop.call("setAlpha:", 0); });
   after(0.32, () => { view.removeFromSuperview(); settle(); });
 }
 function letGo() {
+  const picker = menu.picker;
+  if (!menu.moved && menu.pages > 1) page = (page + 1) % menu.pages;
   const app = menu.apps[menu.row], carried = !!menu.icon, over = menu.over;
   endMenu();
   startIdle();
   if (!app) return;
+  if (picker) { toggleFavorite(app); return; }
+  page = 0;
   const sb = cls("UIApplication").sharedApplication();
   if (carried) { if (over) sb.call("launchApplicationWithIdentifier:suspended:", app, false); return; }
   pin(app);
@@ -486,7 +559,7 @@ function dropBox() {
   const data = make("NSData").call("initWithBase64EncodedString:options:", BOX_PICTURE, 0);
   ui.box = make("UIImageView").call("initWithFrame:", [(W - BOX) / 2, (H - BOX) / 2, BOX, BOX]);
   ui.box.setImage_(cls("UIImage").call("imageWithData:", data));
-  ui.hint = make("UILabel").call("initWithFrame:", [(W - 200) / 2, (H + BOX) / 2 + 16, 200, 44]);
+  ui.hint = make("UILabel").call("initWithFrame:", [54, (H + BOX) / 2 + 16, W - 108, 64]);
   ui.hint.setTextColor_(color("whiteColor"));
   ui.hint.setTextAlignment_(1);                               // center
   ui.hint.setNumberOfLines_(2);
@@ -692,7 +765,7 @@ hook("SpringBoard", "takeScreenshot", (self, orig) => {
     catch (e) { log("PullOverX restore:", String(e)); }
   }); }
 });
-function refresh() { if (!ui) return; favorites = null; closeNow(); layout(); updateVisibility(locked()); if (on) startIdle(); }
+function refresh() { if (!ui) return; favorites = null; catalog = null; page = 0; closeNow(); layout(); updateVisibility(locked()); if (on) startIdle(); }
 onPrefs(refresh);
 onSwitch(value => { on = !!value; refresh(); });
 after(1, build);

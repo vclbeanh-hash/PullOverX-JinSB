@@ -1,17 +1,17 @@
 {
-  "name": "PullOverX • JinSB Beta",
-  "description": "Unofficial GPL-3.0 script port for JinSB; portrait only.",
+  "name": "PullOver X • Tiếng Việt",
+  "description": "QuickSwitch và ứng dụng yêu thích cho JinSB • Bản thử nghiệm màn hình dọc.",
   "packages": [
     {
       "id": "com.vclbeanh.pulloverx.jinsb",
-      "name": "PullOverX (Script Beta)",
-      "version": "0.1.0",
-      "author": "c1d3r, mlgm, Jond_ie; unofficial adaptation",
+      "name": "PullOver X · Tiếng Việt",
+      "version": "0.2.0",
+      "author": "c1d3r, Jond_ie, mlgm · bản chuyển thể độc lập",
       "section": "System",
-      "description": "Unofficial GPL script adaptation of selected PullOverX behaviors. Portrait floating apps, QuickSwitch, handle geometry and guard. Not the full native mlgm build.",
+      "description": "QuickSwitch với danh sách gần đây, trình chọn ứng dụng yêu thích và thanh kéo tùy chỉnh. Bản script thử nghiệm cho iPhone màn hình dọc.",
       "only": "bar",
-      "file": "packages/com.vclbeanh.pulloverx.jinsb-0.1.0.json",
-      "sha256": "8d8f270896b2506ce468f3e49364681d3a3eadd2fcfecd9feb3201cefda836ef"
+      "file": "packages/com.vclbeanh.pulloverx.jinsb-0.2.0.json",
+      "sha256": "e66528e75a3250fb385235ace39940d41128cfa9447082c3c60c2782776ec042"
     }
   ]
 }

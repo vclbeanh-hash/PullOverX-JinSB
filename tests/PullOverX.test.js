@@ -1,4 +1,4 @@
-// python3 build.py && node tests/PullOverPro.test.js: runs the built script against a fake SpringBoard with a fake clock.
+// python3 build.py && node tests/PullOverX.test.js: runs the built script against a fake SpringBoard with a fake clock.
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const dir = process.argv[2] || path.join(__dirname, "..");
 const entry = JSON.parse(fs.readFileSync(path.join(dir, "repo.json"), "utf8")).packages.find(p => p.id === "com.vclbeanh.pulloverx.jinsb");
@@ -45,7 +45,7 @@ function world(prefs = {}, opts = {}) {
   const classes = {
     UIApplication: { sharedApplication: () => app }, FBSceneManager: { sharedInstance: () => obj("fb", { "sceneWithIdentifier:": id => { if (w.broken) throw new Error("broken"); return sceneFor(id); } }) }, SBLockScreenManager: { sharedInstance: () => obj("ls", { isUILocked: () => w.locked }) },
     SBMainSwitcherControllerCoordinator: { sharedInstance: () => obj("sw", { recentAppLayouts: () => (opts.recent || ["a.a", "b.b", "a.a", "c.c"]).map(layoutOf) }) },
-    SBApplicationController: { sharedInstance: () => obj("ac", { "valueForKeyPath:": p => p.endsWith("bundleIdentifier") ? [SMS, "s.s"] : ["Messages", "Safari"], "applicationWithBundleIdentifier:": id => obj("app", { displayName: () => "Name " + id }) }) },
+    SBApplicationController: { sharedInstance: () => obj("ac", { "valueForKeyPath:": p => p.endsWith("bundleIdentifier") ? (opts.ids || [SMS, "s.s"]) : (opts.labels || ["Messages", "Safari"]), "applicationWithBundleIdentifier:": id => obj("app", { displayName: () => "Name " + id }) }) },
     SBKeyboardFocusTarget: { "targetForFBScene:": s => w.starting ? null : ({ app: s.__o.props.app }) }, SBKeyboardFocusLockReason: { transientOverlayOwningKeyboard: () => "overlay" },
     CABasicAnimation: { "animationWithKeyPath:": k => obj("animation") }, UIView: { "beginAnimations:context:": () => { w.depth++; }, commitAnimations: () => { w.depth--; } },
   };
@@ -74,14 +74,14 @@ test("stays hidden on the Lock Screen until unlocked", () => { const w = world({
 test("tap opens and hosts the app, tap again closes and sends it back", () => { const w = world(); w.tap(); w.wait(1); assert.equal(w.x, -340); assert.equal(w.live, SMS); assert.deepEqual(w.updates, [[SMS, true]]); assert.equal(w.hostView.__o.props.currentPresentationContext.__o.props.appearanceStyle, 2); w.tap(); w.wait(1); assert.equal(w.x + 0, 0); assert.equal(w.live, null); assert(w.invalidated); assert.deepEqual(w.updates, [[SMS, true], [SMS, false]]); });
 test("an app that was in the foreground already is left there", () => { const w = world({}, { foreground: true }); w.tap(); w.wait(1); w.tap(); w.wait(1); assert.deepEqual(w.updates, []); });
 test("an app that is not running is started, then hosted", () => { const w = world({}, { running: [] }); w.tap(); w.wait(1); assert.deepEqual(w.launched, [SMS]); assert.equal(w.live, undefined); w.running.add(SMS); w.wait(0.4); assert.equal(w.live, SMS); });
-test("an app that never starts says so", () => { const w = world({}, { running: [] }); w.tap(); w.wait(8); assert(/did not start/.test(w.text)); });
-test("no view: cleaned up, tried again, never left in the foreground", () => { const w = world({}, { noView: true }); w.tap(); w.wait(8); assert(/did not start/.test(w.text)); assert.deepEqual(w.updates.at(-1), [SMS, false]); });
+test("an app that never starts says so", () => { const w = world({}, { running: [] }); w.tap(); w.wait(8); assert(/Không mở được/.test(w.text)); });
+test("no view: cleaned up, tried again, never left in the foreground", () => { const w = world({}, { noView: true }); w.tap(); w.wait(8); assert(/Không mở được/.test(w.text)); assert.deepEqual(w.updates.at(-1), [SMS, false]); });
 test("an old scene without a process: started first, never locked to nothing", () => { const w = world(); w.starting = true; w.tap(); w.wait(1); assert.equal(w.live, undefined); assert.deepEqual(w.launched, [SMS]); assert.deepEqual(w.updates, []); w.starting = false; w.wait(0.4); assert.equal(w.live, SMS); assert.equal(w.locks, 1); });
 test("an app that names its scene differently", () => { const w = world({}, { other: SMS }); w.tap(); w.wait(1); assert.equal(w.live, SMS); assert.deepEqual(w.launched, []); });
 test("an app that ends while pulled over is left alone", () => { const w = world(); w.tap(); w.wait(1); w.dead = true; w.tap(); w.wait(1); assert.equal(w.live, null); assert.equal(w.locks, 0); });
 test("opening the pulled-over app for real keeps it in front", () => { const w = world(); w.tap(); w.wait(1); w.front(SMS); w.wait(1); assert.equal(w.live, null); assert.equal(w.locks, 0); assert.deepEqual(w.updates, [[SMS, true]]); });
 test("closing while an app starts ends the wait", () => { const w = world({}, { running: [] }); w.tap(); w.wait(0.5); w.tap(); w.running.add(SMS); w.wait(3); assert.equal(w.live, undefined); });
-test("the app on screen can't be pulled over", () => { const w = world(); w.front(SMS); w.tap(); w.wait(1); assert(/already open/.test(w.text)); assert.equal(w.live, undefined); });
+test("the app on screen can't be pulled over", () => { const w = world(); w.front(SMS); w.tap(); w.wait(1); assert(/đang mở/.test(w.text)); assert.equal(w.live, undefined); });
 test("drag: half way opens, less closes, a flick decides by itself, cancelled goes back", () => { for (const [moved, speed, end, x] of [[-200, 0, 3, -340], [-100, 0, 3, 0], [-60, -900, 3, -340], [-200, 0, 4, 0]]) { const w = world(); w.act("pan", 1, { speed: [-500, 10] }); w.act("pan", 2, { moved: [moved, 0] }); assert.equal(Math.round(w.x), moved); w.act("pan", end, { moved: [moved, 0], speed: [speed, 0] }); w.wait(1); assert.equal(w.x + 0, x, String([moved, speed, end])); } });
 test("a drag sends few messages for each movement", () => { const w = world(); w.act("pan", 1, { speed: [-500, 10] }); w.act("pan", 2, { moved: [-50, 0] }); assert(w.cost <= 5, "cost " + w.cost); /* one additional name check protects unrelated recognizers */ });
 const IN = side => ({ scale: 340 / 390, "translation.x": 25 * side });
@@ -115,7 +115,7 @@ for (const [start, begin] of Object.entries(STARTS)) for (const [event, f] of Ob
 test("moving the handle or pushing it out loads nothing", () => { const w = world(); w.act("pan", 1, { speed: [5, 400] }); w.act("pan", 2, { moved: [-40, -100] }); w.wait(0.2); w.act("pan", 3, { moved: [0, -100] }); w.act("pan", 1, { speed: [400, 0] }); w.act("pan", 2, { moved: [30, 0] }); w.wait(0.2); assert.equal(w.live, undefined); });
 test("drag up and down moves the handle and keeps the place", () => { const w = world(); w.act("pan", 1, { speed: [5, 400] }); w.act("pan", 3, { moved: [0, -100] }); assert.equal(Math.round(w.defaults.handleY), Math.round(844 * 0.6 - 100)); assert.equal(w.x + 0, 0); });
 test("left-handed mirrors", () => { const w = world({ leftHanded: true }); w.act("pan", 1, { speed: [500, 0] }); w.act("pan", 3, { moved: [250, 0] }); w.wait(1); assert.equal(w.x, 340); });
-const at = (w, row, x = 370) => [x, w.menu.props.top + row * 34 + 17];
+const at = (w, row, x = 370) => [x, w.menu.props.top + row * 41 + 20];
 const openMenu = w => { w.hold(); w.menu.props.top = w.menuTop; };
 test("the keyboard goes to the pulled-over app for as long as it is open", () => { const w = world(); w.tap(); w.wait(1); assert.equal(w.locks, 1); assert(w.gone.includes("invalidate")); w.tap(); w.wait(1); assert.equal(w.locks, 0); w.tap(); w.wait(1); w.turn(false); assert.equal(w.locks, 0); });
 const shown = w => w.shown();
@@ -128,13 +128,13 @@ test("switched off or closed for a real app: the keyboard is full size", () => {
 test("without the keyboard controller the app still opens", () => { const w = world({}, { noInput: true }); w.tap(); w.wait(1); assert.equal(w.live, SMS); assert.equal(w.locks, 1); });
 test("an error never reaches iOS's own gesture code", () => { const w = world(); w.broken = true; for (const name of ["tap", "pan", "hold", "backdrop"]) assert.equal(w.act(name, 1), 0); assert.equal(w.act("tap", 3), 0); assert(w.logs.some(l => /broken/.test(l))); });
 test("without the focus controller the app still opens", () => { const w = world({}, { noFocus: true }); w.tap(); w.wait(1); assert.equal(w.live, SMS); });
-test("QuickSwitch: recent apps once each, slide and let go to pull one over", () => { const w = world({}, { running: ["b.b"] }); openMenu(w); assert.equal(w.menu.subviews.length, 3); assert(w.haptic); w.act("hold", 2, { at: at(w, 1) }); assert.equal(w.menu.subviews[1].props.transform[0], 1.75); w.act("hold", 2, { at: at(w, 1) }); assert(w.cost <= 3, "cost " + w.cost); w.act("hold", 3); w.wait(1); assert.equal(w.defaults.pinned, "b.b"); assert.equal(w.live, "b.b"); assert.equal(w.menu, undefined); });
+test("QuickSwitch: recent apps once each, slide and let go to pull one over", () => { const w = world({}, { running: ["b.b"] }); openMenu(w); assert.equal(w.menu.subviews.length, 3); assert(w.haptic); w.act("hold", 2, { at: at(w, 1) }); assert.equal(w.menu.subviews[1].props.transform[0], 1.25); w.act("hold", 2, { at: at(w, 1) }); assert(w.cost <= 3, "cost " + w.cost); w.act("hold", 3); w.wait(1); assert.equal(w.defaults.pinned, "b.b"); assert.equal(w.live, "b.b"); assert.equal(w.menu, undefined); });
 test("QuickSwitch: letting go without picking does nothing", () => { const w = world(); openMenu(w); w.act("hold", 3); w.wait(1); assert.equal(w.menu, undefined); assert.equal(w.live, undefined); assert.equal(w.window.__o.subviews[0].props.alpha, 0); });
-test("QuickSwitch: dropped in the box opens full screen, beside it nothing", () => { for (const [to, full] of [[[195, 422], ["b.b"]], [[60, 100], []]]) { const w = world({ haptics: false }); openMenu(w); w.act("hold", 2, { at: at(w, 1) }); w.act("hold", 2, { at: to }); assert(w.carried); assert.equal(w.hint.text, full.length ? "Open Name b.b" : "Drag QuickSwitch Items\nHere To Open"); w.act("hold", 3); w.wait(1); assert.deepEqual(w.full, full); assert.equal(w.carried, undefined); assert.equal(w.live, undefined); assert(!w.haptic); } });
+test("QuickSwitch: dropped in the box opens full screen, beside it nothing", () => { for (const [to, full] of [[[195, 422], ["b.b"]], [[60, 100], []]]) { const w = world({ haptics: false }); openMenu(w); w.act("hold", 2, { at: at(w, 1) }); w.act("hold", 2, { at: to }); assert(w.carried); assert.equal(w.hint.text, full.length ? "Mở Name b.b" : "Kéo vào giữa để mở\ntoàn màn hình"); w.act("hold", 3); w.wait(1); assert.deepEqual(w.full, full); assert.equal(w.carried, undefined); assert.equal(w.live, undefined); assert(!w.haptic); } });
 test("QuickSwitch: carried back over the list picks again", () => { const w = world({}, { running: ["c.c"] }); openMenu(w); w.act("hold", 2, { at: at(w, 1) }); w.act("hold", 2, { at: [200, 300] }); w.act("hold", 2, { at: at(w, 2) }); w.act("hold", 3); w.wait(1); assert.equal(w.live, "c.c"); });
 test("QuickSwitch: the app on screen goes on the handle and home", () => { const w = world(); w.front("a.a"); openMenu(w); w.act("hold", 2, { at: at(w, 0) }); w.act("hold", 3); w.wait(1); assert.equal(w.homes, 1); assert.equal(w.defaults.pinned, "a.a"); assert.equal(w.live, undefined); });
-test("QuickSwitch: favorites, left-handed, cancelled", () => { const w = world({ style: "Favorites", favorites: " x.x ,y.y,, x.x", leftHanded: true, hideLabels: true }); openMenu(w); assert.equal(w.menu.subviews.length, 2); assert.equal(w.hint.alpha, 0); w.act("hold", 2, { at: at(w, 1, 20) }); assert.equal(w.menu.subviews[1].props.transform[0], 1.75); w.act("hold", 4); w.wait(1); assert.equal(w.menu, undefined); assert.equal(w.live, undefined); });
-test("QuickSwitch: near the bottom it grows upwards", () => { const w = world({}, { saved: { handleY: 760 } }); w.hold(); assert.equal(w.menuTop + 3 * 34, w.y + 34); });
+test("QuickSwitch: favorites, left-handed, cancelled", () => { const w = world({ style: "Favorites", favorites: " x.x ,y.y,, x.x", leftHanded: true, hideLabels: true }); openMenu(w); assert.equal(w.menu.subviews.length, 2); assert.equal(w.hint.alpha, 0); w.act("hold", 2, { at: at(w, 1, 20) }); assert.equal(w.menu.subviews[1].props.transform[0], 1.25); w.act("hold", 4); w.wait(1); assert.equal(w.menu, undefined); assert.equal(w.live, undefined); });
+test("QuickSwitch: near the bottom it grows upwards", () => { const w = world({}, { saved: { handleY: 760 } }); w.hold(); assert.equal(w.menuTop + 3 * 41, w.y + 41); });
 test("pushing the handle outwards shrinks it, tapping opens", () => { const w = world(); w.act("pan", 1, { speed: [400, 0] }); w.act("pan", 2, { moved: [20, 0] }); assert.equal(w.handle.props.frame[0], 39); w.act("pan", 3, { moved: [20, 0] }); w.wait(1); assert.equal(w.handle.props.frame[0], 39); w.tap(); w.wait(1); assert.equal(w.handle.props.frame[0], 16); assert.equal(w.live, SMS); });
 test("closes for lock, Control Center, Notification Center, home and its own exit", () => { for (const f of [w => w.lock(true), w => w.hooks["SBControlCenterController _willPresent"](null, () => {}), w => w.hooks["SBCoverSheetPresentationManager _prepareForPresentationTransitionForUserGesture:"](null, () => {}, true), w => w.home(), w => w.front(null), w => w.front(SMS)]) { const w = world(); w.front("z.z"); w.tap(); w.wait(1); f(w); w.wait(1); assert.equal(w.x + 0, 0); assert.equal(w.live, null); } });
 test("stays open on the way home when told to, and hosts the app again", () => { const w = world({ closeOnHome: false }); w.tap(); w.wait(1); w.home(); w.front(null); w.live = "gone"; w.wait(1); assert.equal(w.x, -340); assert.equal(w.live, SMS); });
@@ -151,7 +151,7 @@ test("dragged while the keyboard is up: starts where it is seen, never under the
 test("the list opens at the raised handle", () => { const w = world(); keyboard(w, UP); w.hold(); assert.equal(w.menuTop, 464); });
 test("locked with the keyboard up: back in its place", () => { const w = world(), y = w.y; keyboard(w, UP); w.lock(true); w.lock(false); assert.equal(w.y, y); });
 test("pushed to the edge it stays there after a restart, idle does not count", () => { let w = world(); w.act("pan", 1, { speed: [400, 0] }); w.act("pan", 2, { moved: [20, 0] }); w.act("pan", 3, { moved: [20, 0] }); w.wait(1); assert.equal(w.defaults.nubbed, true); w = world({}, { saved: { nubbed: true } }); assert.equal(w.handle.props.frame[0], 39); w.tap(); w.wait(1); assert.equal(w.defaults.nubbed, false); w = world({ autoNub: true }); w.wait(8); assert.equal(w.handle.props.frame[0], 39); assert.equal(w.defaults.nubbed, undefined); });
-test("favorites by name", () => { const w = world({ style: "Favorites", favorites: "messages, x.y, Nope" }); w.hold(); assert.equal(w.menu.subviews.length, 2); assert(w.logs.some(l => /no app called Nope/.test(l))); });
+test("favorites by name", () => { const w = world({ style: "Favorites", favorites: "messages, x.y, Nope" }); w.hold(); assert.equal(w.menu.subviews.length, 2); assert(w.logs.some(l => /Không tìm thấy Nope/.test(l))); });
 test("closes for the App Switcher, not for another app or one opened from the Home Screen", () => { for (const [from, to, x] of [[3, 2, 0], [3, 3, -340], [1, 3, -340], [3, 1, 0]]) { const w = world(); w.tap(); w.wait(1); w.go(from, to); w.wait(1); assert.equal(w.x + 0, x); } const w = world({ closeOnHome: false }); w.tap(); w.wait(1); w.go(3, 2); w.wait(1); assert.equal(w.x, -340); });
 test("landscape always hides the portrait-only window", () => { let w = world(); w.rotate(3); assert.equal(w.hidden, true); w.rotate(1); assert.equal(w.hidden, false); });
 test("idle: the handle shrinks, the next tap opens", () => { const w = world({ autoNub: true }); w.wait(6); assert.equal(w.handle.props.frame[0], 39); w.tap(); w.wait(1); assert.equal(w.handle.props.frame[0], 16); assert.equal(w.live, SMS); });
@@ -194,5 +194,63 @@ test("mlgm port: screenshot is forwarded once and handle restored after repeat",
   const w=world({hideOnScreenshot:true}); let calls=0; const shot=()=>w.hooks["SpringBoard takeScreenshot"](null,()=>{calls++;});
   shot(); assert.equal(w.handle.props.hidden,true); w.wait(.3); shot(); w.wait(.25); assert.equal(w.handle.props.hidden,true); w.wait(.3); assert.equal(w.handle.props.hidden,false); assert.equal(w.handle.props.alpha,1); assert.equal(calls,2);
 });
-console.log(n + " passed");
 
+
+const edit = {style:"Chọn yêu thích"};
+const selectRow = (w,i,x=370) => {
+  openMenu(w); w.act("hold",2,{at:at(w,i,x)}); w.act("hold",3); w.wait(.5);
+};
+test("VN: choosing never opens the app and persists across reload",()=>{
+  let w=world(edit); selectRow(w,1);
+  assert.deepEqual(w.launched,[]); assert.deepEqual(w.full,[]); assert.equal(w.live,undefined);
+  assert.deepEqual(JSON.parse(w.defaults.favoriteSelectionV2).chosen,["s.s"]);
+  w=world({style:"Yêu thích"},{saved:w.defaults,running:["s.s"]}); selectRow(w,0); assert.equal(w.live,"s.s");
+});
+test("VN: multiselect, remove and keep insertion order",()=>{
+  const w=world(edit); selectRow(w,1); selectRow(w,0);
+  assert.deepEqual(JSON.parse(w.defaults.favoriteSelectionV2).chosen,["s.s",SMS]);
+  selectRow(w,1); assert.deepEqual(JSON.parse(w.defaults.favoriteSelectionV2).chosen,[SMS]);
+});
+test("VN: search ignores Vietnamese accents and case",()=>{
+  const w=world({...edit,searchApps:"DIEN"},{labels:["Điện thoại","Tin nhắn"]});
+  openMenu(w); assert.equal(w.menu.subviews.length,1);
+  w.act("hold",2,{at:at(w,0)}); assert(w.hint.text.includes("Điện thoại"));
+  w.act("hold",3); assert.deepEqual(JSON.parse(w.defaults.favoriteSelectionV2).chosen,[SMS]);
+});
+test("VN: no matches clear backdrop after timeout",()=>{
+  const w=world({...edit,searchApps:"xxx"}); w.hold(); assert(w.hint.text.includes("Không tìm thấy"));
+  w.wait(2); assert.equal(w.window.__o.subviews[0].props.alpha,0);
+});
+test("VN: empty list followed by a tap leaves no stale hint",()=>{
+  const w=world({style:"Yêu thích",favorites:""}); w.hold(); w.tap(); w.wait(2);
+  assert.equal(w.hint.alpha,0); assert.equal(w.live,SMS);
+});
+test("VN: toggle imported manual favorite off and back on",()=>{
+  const w=world({...edit,favorites:"Safari"}); selectRow(w,1);
+  assert.deepEqual(JSON.parse(w.defaults.favoriteSelectionV2).excluded,["s.s"]);
+  selectRow(w,1); assert.deepEqual(JSON.parse(w.defaults.favoriteSelectionV2).excluded,[]);
+});
+test("VN: switch mode via prefs and reopen on left rail",()=>{
+  const w=world({...edit,leftHanded:true}); selectRow(w,0,20); w.set("style","Yêu thích");
+  selectRow(w,0,20); assert.equal(w.live,SMS);
+});
+test("VN: 12 recents shown over pages of 8 and 4",()=>{
+  const recent=Array.from({length:15},(_,i)=>"app."+i);
+  const w=world({},{recent}); w.hold(); assert.equal(w.menu.subviews.length,8);
+  assert(w.hint.text.includes("1/2")); w.act("hold",3); w.wait(1);
+  w.hold(); assert.equal(w.menu.subviews.length,4); assert(w.hint.text.includes("2/2"));
+  w.act("hold",3); w.wait(1); w.hold(); assert.equal(w.menu.subviews.length,8);
+});
+test("VN: picker supports a second page, cancellation and malformed saved state",()=>{
+  const w=world({...edit,quickSwitchAppSlots:1},{saved:{favoriteSelectionV2:"{!"}});
+  w.hold(); w.act("hold",3); w.wait(1); openMenu(w); w.act("hold",2,{at:at(w,0)});
+  assert(w.hint.text.includes("Safari")); w.act("hold",4); w.wait(1);
+  assert.equal(w.defaults.favoriteSelectionV2,"{!"); selectRow(w,0);
+  assert.deepEqual(JSON.parse(w.defaults.favoriteSelectionV2).chosen,["s.s"]);
+});
+test("VN: picker drag away cancels, including over full-screen drop zone",()=>{
+  const w=world(edit); openMenu(w); w.act("hold",2,{at:at(w,0)});
+  w.act("hold",2,{at:[195,422]}); w.act("hold",3); w.wait(1);
+  assert.equal(w.defaults.favoriteSelectionV2,undefined); assert.deepEqual(w.full,[]);
+});
+console.log(n + " passed");

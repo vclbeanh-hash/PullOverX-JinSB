@@ -1,6 +1,8 @@
 from pathlib import Path
 import json
 root=Path(__file__).resolve().parent
+if (root/'tweaks/PullOverX/package.json').exists() and json.loads((root/'tweaks/PullOverX/package.json').read_text())['version'] != '0.1.0':
+    raise SystemExit("Historical 0.1.0 importer. Use python3 build.py for current releases.")
 s=(root/'upstream/upstream-tweak.js').read_text()
 def sub(old,new):
     global s
