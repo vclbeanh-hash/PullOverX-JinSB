@@ -1,3 +1,9 @@
+# PullOver X · Giao diện native tiếng Việt
+
+[**Mở NativeUI**](NativeUI/) để xem module SwiftUI/UIKit, QuickSwitch và trình chọn ứng dụng yêu thích cho JinSB. Đây là mã nguồn giao diện, chưa tích hợp vào IPA. Phần bên dưới chỉ áp dụng cho gói script cũ.
+
+---
+
 # PullOverX for JinSB — Script Beta 0.1.0
 
 **Bản thử nghiệm không chính thức**, chỉ dành cho JinSB gốc có hỗ trợ Sources / JavaScript. Không phải bản native của mlgm và không cần IPA thứ hai. Chưa test trên iPhone thật; chỉ kiểm tra mô phỏng SpringBoard.
