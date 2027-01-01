@@ -1,0 +1,143 @@
+{
+  "id": "com.vclbeanh.pulloverx.jinsb",
+  "name": "PullOverX (Script Beta)",
+  "version": "0.1.0",
+  "author": "c1d3r, mlgm, Jond_ie; unofficial adaptation",
+  "section": "System",
+  "description": "Unofficial GPL script adaptation of selected PullOverX behaviors. Portrait floating apps, QuickSwitch, handle geometry and guard. Not the full native mlgm build.",
+  "only": "bar",
+  "prefs": [
+    {
+      "key": "style",
+      "title": "QuickSwitch shows",
+      "kind": "choice",
+      "default": "Recent apps",
+      "options": [
+        "Recent apps",
+        "Favorites"
+      ]
+    },
+    {
+      "key": "recentApps",
+      "title": "Number of recent apps",
+      "kind": "slider",
+      "default": 12,
+      "min": 1,
+      "max": 99,
+      "step": 1
+    },
+    {
+      "key": "favorites",
+      "title": "Favorites",
+      "kind": "text",
+      "default": "Messages, Safari"
+    },
+    {
+      "kind": "note",
+      "title": "Hold the handle, slide to an app and let go to pull it over. Drag it to the middle of the screen to open it full screen. Favorites are app names or bundle identifiers with commas between them."
+    },
+    {
+      "key": "quickSwitchScale",
+      "title": "Zoom under your finger",
+      "kind": "slider",
+      "default": 1.75,
+      "min": 1,
+      "max": 2.5,
+      "step": 0.25
+    },
+    {
+      "key": "hideLabels",
+      "title": "Hide labels",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "leftHanded",
+      "title": "Left-handed",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "darkHandle",
+      "title": "Dark handle",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "closeOnHome",
+      "title": "Close when going home or to the App Switcher",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "haptics",
+      "title": "Haptic feedback",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "aboveKeyboard",
+      "title": "Move the handle above the keyboard",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "autoNub",
+      "title": "Shrink the handle when idle",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "autoNubTime",
+      "title": "Shrink after (s)",
+      "kind": "slider",
+      "default": 5,
+      "min": 0,
+      "max": 120,
+      "step": 1
+    },
+    {
+      "key": "quickSwitchAppSlots",
+      "title": "QuickSwitch application slots (limited by space)",
+      "kind": "slider",
+      "default": 8,
+      "min": 1,
+      "max": 24,
+      "step": 1
+    },
+    {
+      "key": "handleSize",
+      "title": "Handle size (pt)",
+      "kind": "slider",
+      "default": 34,
+      "min": 34,
+      "max": 50,
+      "step": 1
+    },
+    {
+      "key": "nubHiddenPercentage",
+      "title": "Hidden portion (%)",
+      "kind": "slider",
+      "default": 67,
+      "min": 0,
+      "max": 80,
+      "step": 1
+    },
+    {
+      "key": "handleActivationGuard",
+      "title": "Reveal shrunken handle before opening",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideOnScreenshot",
+      "title": "Hide handle for screenshots (experimental)",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Portrait only: the native mlgm rotation, URL routing, split session and app picker are not implemented. Do not enable alongside another PullOver tweak. Tested using a mock, not a real device."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "PullOverX • JinSB Beta",
+  "description": "Unofficial GPL-3.0 script port for JinSB; portrait only.",
+  "packages": [
+    {
+      "id": "com.vclbeanh.pulloverx.jinsb",
+      "name": "PullOverX (Script Beta)",
+      "version": "0.1.0",
+      "author": "c1d3r, mlgm, Jond_ie; unofficial adaptation",
+      "section": "System",
+      "description": "Unofficial GPL script adaptation of selected PullOverX behaviors. Portrait floating apps, QuickSwitch, handle geometry and guard. Not the full native mlgm build.",
+      "only": "bar",
+      "file": "packages/com.vclbeanh.pulloverx.jinsb-0.1.0.json",
+      "sha256": "8d8f270896b2506ce468f3e49364681d3a3eadd2fcfecd9feb3201cefda836ef"
+    }
+  ]
+}
